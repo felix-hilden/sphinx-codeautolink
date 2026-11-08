@@ -167,6 +167,44 @@ Test project
     _sphinx_build(tmp_path, "man", files)
 
 
+def test_autosummary_generated_pages(tmp_path: Path):
+    """Links are generated in autosummary stub pages and to their entries."""
+    conf = (
+        default_conf
+        + """
+extensions.append("sphinx.ext.autosummary")
+autosummary_generate = True
+codeautolink_autodoc_inject = True
+"""
+    )
+    index = """
+Test project
+------------
+
+.. code:: python
+
+   import autosummary_project
+   autosummary_project.bar().meth()
+
+.. automodule:: autosummary_project
+   :no-members:
+
+.. autosummary::
+   :toctree: generated
+
+   bar
+   Foo
+"""
+    files = {"conf.py": conf, "index.rst": index}
+    result_dir = _sphinx_build(tmp_path, "html", files)
+
+    index_links = ["autosummary_project", "autosummary_project.bar", "meth"]
+    assert_links(result_dir / "index.html", index_links)
+    bar_links = ["autosummary_project", "bar", "bar", "meth"]
+    assert_links(result_dir / "generated" / "autosummary_project.bar.html", bar_links)
+    assert check_link_targets(result_dir) == len(index_links) + len(bar_links)
+
+
 def test_build_twice_and_modify_one_file(tmp_path: Path):
     index = """
 Test project

@@ -174,6 +174,74 @@ An object type "class" seems to work for other types as well.
    def setup(app):
        app.connect("autodoc-process-docstring", process_docstring)
 
+Autosummary integration
+-----------------------
+Pages generated with `autosummary <https://www.sphinx-doc.org/en/master/
+usage/extensions/autosummary.html>`_ are linked like any other,
+including code examples in docstrings and the backreference tables
+of :confval:`codeautolink_autodoc_inject`.
+Enable stub generation and list the objects to document:
+
+.. code:: python
+
+   extensions = [
+       ...,
+       "sphinx.ext.autosummary",
+       "sphinx_codeautolink",
+   ]
+   autosummary_generate = True
+
+.. code-block:: rst
+
+   .. autosummary::
+      :toctree: generated
+
+      lib.Knight
+      lib.Shrubbery
+
+Links are only generated to objects that have a documentation entry.
+When listing whole modules, note that the default module template
+only lists the members of a module in a summary table without documenting them.
+Add ``:toctree:`` to the member listings in a custom module template
+to generate a page for each function and class:
+
+.. code-block:: rst
+
+   {{ fullname | escape | underline }}
+
+   .. automodule:: {{ fullname }}
+
+   {% block functions %}
+   {% if functions %}
+   .. rubric:: {{ _('Functions') }}
+
+   .. autosummary::
+      :toctree:
+   {% for item in functions %}
+      {{ item }}
+   {%- endfor %}
+   {% endif %}
+   {% endblock %}
+
+   {% block classes %}
+   {% if classes %}
+   .. rubric:: {{ _('Classes') }}
+
+   .. autosummary::
+      :toctree:
+   {% for item in classes %}
+      {{ item }}
+   {%- endfor %}
+   {% endif %}
+   {% endblock %}
+
+Members imported from other modules are only listed when they are included
+in ``__all__`` and ``autosummary_ignore_module_all`` is disabled.
+If an object is defined in a private module and imported to a public one,
+its members may still be reported as missing from the inventory.
+See :ref:`about` for debugging missing links and
+:confval:`codeautolink_inventory_map` for relocating inventory entries.
+
 Intersphinx integration
 -----------------------
 When writing code examples that use builtins or other libraries, `intersphinx
