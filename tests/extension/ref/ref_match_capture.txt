@@ -1,0 +1,21 @@
+test_project
+test_project.Foo
+attr
+test_project
+type_attr
+test_project.Baz
+test_project
+test_project
+# split
+# split
+Test project
+============
+
+.. code:: python
+
+   import test_project
+   match obj:
+       case test_project.Foo(attr=test_project, type_attr=test_project.Baz) if test_project:
+           test_project
+
+.. automodule:: test_project
