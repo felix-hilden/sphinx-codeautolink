@@ -183,6 +183,7 @@ class ImportTrackerVisitor(ast.NodeVisitor):
         self.accessed: list[Name] = []
         self.in_augassign = False
         self._is_chaining = 0
+        self._pattern_bindings: dict[str, list[Component] | None] = {}
 
         # Stack for dealing with class body pseudo scopes
         # which are completely bypassed by inner scopes (func, lambda).
@@ -467,46 +468,56 @@ class ImportTrackerVisitor(ast.NodeVisitor):
             value.components.append(Component.from_ast(node))
         return value
 
-    def visit_MatchClass(self, node: ast.AST) -> None:
-        """Visit a match case class as a series of assignments."""
+    def visit_match_case(self, node: ast.match_case) -> None:
+        """Resolve the whole pattern before applying captures to the guard and body."""
+        self.visit(node.pattern)
+        for name, components in self._pattern_bindings.items():
+            if components is None:
+                self.overwrite_name(name)
+            else:
+                self.current_locals[name] = components
+        self._pattern_bindings.clear()
+
+        if node.guard is not None:
+            self.visit(node.guard)
+        for statement in node.body:
+            self.visit(statement)
+
+    def visit_MatchClass(self, node: ast.MatchClass) -> None:
+        """Visit class patterns and link keyword captures in source order."""
         cls = self.visit(node.cls)
+        for pattern in node.patterns:
+            self.visit(pattern)
 
-        pattern_accesses = []
-        for n in node.patterns:
-            access = self.visit(n)
-            if access is not None:
-                pattern_accesses.append(access)
-
-        kwd_accesses = []
-        for attr in node.kwd_attrs:
+        for attr, pattern in zip(node.kwd_attrs, node.kwd_patterns, strict=True):
             if cls is None:
-                kwd_accesses.append(None)
+                self.visit(pattern)
                 continue
 
-            attr_comps = [
+            # The instance access is implicit: only the keyword appears in HTML.
+            base = self.current_locals[cls.components[0].name]
+            keyword = Component(attr, *linenos(node), "load")
+            value = [
+                *base,
+                *cls.components[1:],
                 Component(NameBreak.call, *linenos(node), "load"),
-                Component(attr, *linenos(node), "load"),
+                keyword,
             ]
-            access = PendingAccess(cls.components + attr_comps)
-            kwd_accesses.append(access)
-
-        for access in pattern_accesses + kwd_accesses:
-            if access is not None:
-                self.resolve_pending_access(access)
-
-        assigns = []
-        for access, pattern in zip(kwd_accesses, node.kwd_patterns, strict=True):
+            self.save_accessed_names(Access(LinkContext.none, value, [keyword]))
             target = self.visit(pattern)
-            if cls is not None and target is not None:
-                assigns.append(Assignment([target], access))
+            if target is not None:
+                self._pattern_bindings[target.components[0].name] = value
+                self.save_accessed_names(
+                    Access(LinkContext.none, value, target.components)
+                )
 
-        for assign in assigns:
-            self.resolve_assignment(assign)
-
-    def visit_MatchAs(self, node: ast.AST) -> PendingAccess | None:
+    def visit_MatchAs(self, node: ast.MatchAs) -> PendingAccess | None:
         """Track match alias names."""
+        if node.pattern is not None:
+            self.visit(node.pattern)
         if node.name is None:
             return None
+        self._pattern_bindings[node.name] = None
         return PendingAccess([Component.from_ast(node)])
 
     def visit_AsyncFor(self, node: ast.AsyncFor) -> None:

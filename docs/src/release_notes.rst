@@ -8,6 +8,11 @@ These release notes are based on
 sphinx-codeautolink adheres to
 `Semantic Versioning <https://semver.org>`_.
 
+Unreleased
+----------
+- Link class pattern keywords and references to imported names even when
+  the same pattern captures those names (:issue:`114`).
+
 0.20.0 (2026-11-08)
 -------------------
 - Inject links while each page is written, instead of rewriting the HTML

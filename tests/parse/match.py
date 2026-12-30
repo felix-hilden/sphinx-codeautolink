@@ -1,5 +1,3 @@
-import pytest
-
 from ._util import refs_equal
 
 
@@ -87,14 +85,12 @@ class TestMatch:
         ]
         return s, refs
 
-    @pytest.mark.xfail(reason="Match overriding not implemented.")
     @refs_equal
     def test_case_pattern_overrides_but_able_to_use_simultaneously(self):
         s = "import a\nmatch _:\n  case a.C(a, attr=a.b):\n    a"
         refs = [("a", "a"), ("a.C", "a.C"), ("a.C.().attr", "attr"), ("a.b", "a.b")]
         return s, refs
 
-    @pytest.mark.xfail(reason="Match overriding not implemented.")
     @refs_equal
     def test_case_kw_pattern_overrides_but_able_to_use_simultaneously(self):
         s = "import a\nmatch _:\n  case a.C(attr=a, bttr=a.b):\n    pass"
@@ -122,5 +118,19 @@ class TestMatch:
             ("a.C", "a.C"),
             ("a.C.().attr", "attr"),
             ("a.C.().attr", "x"),
+        ]
+        return s, refs
+
+    @refs_equal
+    def test_case_nested_capture_shadows_alias_only_after_pattern(self):
+        s = "import a as m\nmatch obj:\n  case C(m.D(attr=m), m.b) if m:\n    m"
+        refs = [
+            ("a", "a"),
+            ("a.D", "m.D"),
+            ("a.D.().attr", "attr"),
+            ("a.D.().attr", "m"),
+            ("a.b", "m.b"),
+            ("a.D.().attr", "m"),
+            ("a.D.().attr", "m"),
         ]
         return s, refs
