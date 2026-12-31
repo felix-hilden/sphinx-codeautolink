@@ -1,0 +1,14 @@
+test_project
+# split
+codeautolink_ignore_missing_inventory = [r"test_project(?:\.bar)?"]
+# split
+Test project
+============
+
+.. code:: python
+
+   import test_project
+   test_project.bar()
+
+.. automodule:: test_project
+   :exclude-members: bar

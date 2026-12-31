@@ -69,6 +69,19 @@ Configuration
    Type: ``bool``. Warn when an object cannot be found in
    the inventory (autodoc or intersphinx). Defaults to :code:`False`.
 
+.. confval:: codeautolink_ignore_missing_inventory
+
+   Type: ``list[str]``. Suppress missing inventory warnings for names that
+   fully match any of these regular expressions. Matching uses the inventory
+   key after applying :confval:`codeautolink_inventory_map`. Existing links
+   are unaffected. Defaults to ``[]``.
+
+   For example, ignore a module and all its members in `conf.py`:
+
+   .. code-block:: python
+
+      codeautolink_ignore_missing_inventory = [r"example\.optional(?:\..*)?"]
+
 .. confval:: codeautolink_warn_on_failed_resolve
 
    Type: ``bool``. Warn when failing to resolve the canonical location

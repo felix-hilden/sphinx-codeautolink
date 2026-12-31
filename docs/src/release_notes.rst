@@ -8,6 +8,11 @@ These release notes are based on
 sphinx-codeautolink adheres to
 `Semantic Versioning <https://semver.org>`_.
 
+Unreleased
+----------
+- Add :confval:`codeautolink_ignore_missing_inventory` to suppress missing
+  inventory warnings for selected names (:issue:`104`).
+
 0.20.1 (2026-12-30)
 -------------------
 - Link class pattern keywords and references to imported names even when

@@ -44,6 +44,12 @@ def setup(app: Sphinx):
         types=[bool],
     )
     app.add_config_value(
+        "codeautolink_ignore_missing_inventory",
+        default=[],
+        rebuild="html",
+        types=[list],
+    )
+    app.add_config_value(
         "codeautolink_warn_on_failed_resolve",
         default=False,
         rebuild="html",

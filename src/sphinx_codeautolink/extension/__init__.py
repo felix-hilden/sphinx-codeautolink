@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import wraps
 from pathlib import Path
@@ -74,6 +75,7 @@ class SphinxCodeAutoLink:
         self.search_css_classes = None
         self.inventory_map: dict[str, str] = {}
         self.warn_missing_inventory = None
+        self.ignore_missing_inventory: list[re.Pattern[str]] = []
         self.warn_failed_resolve = None
         self.warn_no_backreference = None
         self.warn_default_parse_fail = None
@@ -105,6 +107,10 @@ class SphinxCodeAutoLink:
         self.search_css_classes = app.config.codeautolink_search_css_classes
         self.inventory_map = app.config.codeautolink_inventory_map
         self.warn_missing_inventory = app.config.codeautolink_warn_on_missing_inventory
+        self.ignore_missing_inventory = [
+            re.compile(pattern)
+            for pattern in app.config.codeautolink_ignore_missing_inventory
+        ]
         self.warn_failed_resolve = app.config.codeautolink_warn_on_failed_resolve
         self.warn_no_backreference = app.config.codeautolink_warn_on_no_backreference
         self.warn_default_parse_fail = (
@@ -233,6 +239,8 @@ class SphinxCodeAutoLink:
                     continue
                 key = self.inventory_map.get(key, key)
                 if key not in self.inventory:
+                    if any(p.fullmatch(key) for p in self.ignore_missing_inventory):
+                        continue
                     if self.warn_missing_inventory:
                         msg = (
                             f"Inventory missing `{key}`"
